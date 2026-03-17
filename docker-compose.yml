@@ -1,0 +1,40 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: nema_ai
+      POSTGRES_USER: nema_ai
+      POSTGRES_PASSWORD: nema_ai
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nema_ai -d nema_ai"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NEMA_ENVIRONMENT: production
+      NEMA_DEBUG: "false"
+      NEMA_DATABASE_URL: postgresql+psycopg://nema_ai:nema_ai@db:5432/nema_ai
+      NEMA_DATASET_PATH: /app/data/raw/Dataset.xlsx
+      NEMA_CATALOG_PATH: /app/data/processed/catalog.json
+      NEMA_ARTIFACT_PATH: /app/artifacts/recommendation_model.joblib
+      NEMA_AUTO_BOOTSTRAP: "true"
+      NEMA_CREATE_SCHEMA_ON_STARTUP: "true"
+      NEMA_REQUEST_LOG_ENABLED: "true"
+    ports:
+      - "8000:8000"
+
+volumes:
+  postgres_data:
+
